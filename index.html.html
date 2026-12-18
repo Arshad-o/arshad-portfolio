@@ -1,0 +1,1490 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MOHAMMAD ARSHAD AHAMMED — 5-Scene Cinematic 3D WebGL Portfolio</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Three.js WebGL Engine -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <!-- Google Fonts: Anton, Space Grotesk, Plus Jakarta Sans & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            monument: ['Anton', 'sans-serif'],
+            display: ['Space Grotesk', 'sans-serif'],
+            sans: ['Plus Jakarta Sans', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            void: '#050507',
+            scarlet: '#ff2a1f',
+            crimson: '#e11d48',
+            ember: '#f59e0b',
+            gold: '#fbbf24',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      background-color: #050507;
+      color: #f4f4f5;
+      overflow-x: hidden;
+      margin: 0;
+    }
+
+    /* Fullscreen Fixed 3D WebGL Stage */
+    #cinematic-webgl {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* Film Grain & Vignette Overlays */
+    .film-grain {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      opacity: 0.045;
+      background-image: radial-gradient(rgba(255, 255, 255, 0.35) 1px, transparent 0);
+      background-size: 3px 3px;
+    }
+
+    .cinematic-vignette {
+      position: fixed;
+      inset: 0;
+      z-index: 3;
+      pointer-events: none;
+      background: radial-gradient(circle at 50% 50%, transparent 48%, rgba(3, 3, 5, 0.88) 100%);
+    }
+
+    /* Top & Bottom Letterbox Bars for Film Frame Feel */
+    .letterbox-top,
+    .letterbox-bottom {
+      position: fixed;
+      left: 0;
+      right: 0;
+      height: 14px;
+      background: #020203;
+      z-index: 35;
+      pointer-events: none;
+    }
+    .letterbox-top { top: 0; }
+    .letterbox-bottom { bottom: 0; }
+
+    /* Monumental Distressed Scarlet Typography */
+    .monument-wordmark {
+      font-family: 'Anton', sans-serif;
+      letter-spacing: 0.03em;
+      line-height: 0.86;
+      background: linear-gradient(180deg, #ff3b2f 0%, #d9140b 58%, #5c0603 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 0 38px rgba(255, 42, 31, 0.42));
+      user-select: none;
+    }
+
+    /* Opening Entrance Choreography */
+    @keyframes titleRise {
+      0% {
+        opacity: 0;
+        transform: scale(1.16) translateY(34px);
+        filter: blur(14px) drop-shadow(0 0 0 rgba(255, 42, 31, 0));
+      }
+      100% {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+        filter: blur(0) drop-shadow(0 0 42px rgba(255, 42, 31, 0.48));
+      }
+    }
+
+    @keyframes hudSnap {
+      0% {
+        opacity: 0;
+        transform: translateY(14px);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-9px); }
+    }
+
+    .animate-title-rise {
+      animation: titleRise 1.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .animate-hud-snap {
+      opacity: 0;
+      animation: hudSnap 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.55s forwards;
+    }
+
+    .animate-float-slow {
+      animation: floatSlow 5.5s ease-in-out infinite;
+    }
+
+    /* Glass HUD & Curved Gallery Cards */
+    .hud-glass {
+      background: rgba(10, 10, 14, 0.76);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+    }
+
+    .universe-card {
+      background: linear-gradient(145deg, rgba(22, 18, 20, 0.85), rgba(8, 8, 12, 0.92));
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(245, 158, 11, 0.24);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.28s ease, box-shadow 0.28s ease;
+    }
+    .universe-card:hover {
+      transform: translateY(-6px) scale(1.04);
+      border-color: rgba(251, 191, 36, 0.75);
+      box-shadow: 0 22px 50px rgba(245, 158, 11, 0.25);
+    }
+
+    .gallery-panel {
+      background: linear-gradient(160deg, rgba(24, 18, 16, 0.88), rgba(8, 8, 11, 0.95));
+      border: 1px solid rgba(245, 158, 11, 0.22);
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.75);
+      transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+    .gallery-panel:hover {
+      border-color: #ff2a1f;
+      box-shadow: 0 24px 60px rgba(255, 42, 31, 0.28);
+      z-index: 20;
+    }
+
+    /* Simulated 16x2 Backlit Character LCD */
+    .lcd-screen {
+      background: linear-gradient(180deg, #072630 0%, #0b3a47 100%);
+      box-shadow: inset 0 2px 12px rgba(0, 0, 0, 0.88), 0 0 18px rgba(245, 158, 11, 0.22);
+      border: 2px solid #292524;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Diagonal Editorial Split for Scene 5 Finale */
+    .finale-diagonal {
+      background: linear-gradient(118deg, #d9140b 0%, #ff2a1f 47.8%, #07070a 48.2%, #050507 100%);
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: #050507; }
+    ::-webkit-scrollbar-thumb { background: #27272a; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #ff2a1f; }
+  </style>
+</head>
+<body class="bg-void text-zinc-100 font-sans antialiased selection:bg-red-600/40 selection:text-amber-200">
+
+  <!-- Letterbox Cinema Frame -->
+  <div class="letterbox-top"></div>
+  <div class="letterbox-bottom"></div>
+
+  <!-- Fullscreen Interactive 3D WebGL Background -->
+  <canvas id="cinematic-webgl"></canvas>
+  <div class="film-grain"></div>
+  <div class="cinematic-vignette"></div>
+
+  <!-- Toast Notification Banner -->
+  <div id="toast-container" class="fixed bottom-6 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- =========================================================================
+       TOP MINIMALIST CINEMATIC HUD BAR
+       ========================================================================= -->
+  <header class="fixed top-3.5 left-0 right-0 z-40 px-3 sm:px-6">
+    <div class="max-w-7xl mx-auto hud-glass rounded-2xl px-4 py-2.5 flex items-center justify-between shadow-2xl">
+      <!-- Left Brand Badge -->
+      <a href="#scene-1" class="flex items-center gap-3 group">
+        <span class="font-monument text-lg sm:text-xl tracking-wider text-white group-hover:text-scarlet transition">MOHAMMAD ARSHAD AHAMMED</span>
+        <span class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-red-500/15 border border-red-500/35 font-mono text-[10px] text-amber-300 tracking-widest">
+          <span class="w-1.5 h-1.5 rounded-full bg-scarlet animate-ping"></span>
+          01 // HYBRID BUILDER
+        </span>
+      </a>
+
+      <!-- Center 5-Act Scene Jump Indicators -->
+      <nav class="hidden lg:flex items-center gap-1.5 font-mono text-[11px]">
+        <a href="#scene-1" data-act="1" class="act-nav-btn px-3 py-1.5 rounded-lg bg-red-500/20 text-amber-200 border border-red-500/40 transition">01 OPENING</a>
+        <a href="#scene-2" data-act="2" class="act-nav-btn px-3 py-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/5 transition">02 UNIVERSE</a>
+        <a href="#scene-3" data-act="3" class="act-nav-btn px-3 py-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/5 transition">03 TIMELINE</a>
+        <a href="#scene-4" data-act="4" class="act-nav-btn px-3 py-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/5 transition">04 PROJECTS</a>
+        <a href="#scene-5" data-act="5" class="act-nav-btn px-3 py-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/5 transition">05 FINALE</a>
+      </nav>
+
+      <!-- Right Recruiter Kit Trigger & Mobile Menu -->
+      <div class="flex items-center gap-2">
+        <a href="https://www.linkedin.com/in/mohammad-arshad-ahammed-a35b58350?utm_source=share_via&utm_content=profile&utm_medium=member_android" target="_blank" rel="noopener noreferrer" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 font-mono text-xs text-amber-200 transition">
+          <i class="fa-brands fa-linkedin text-scarlet"></i>
+          <span>LINKEDIN</span>
+        </a>
+        <button onclick="openRecruiterModal()" class="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-scarlet to-amber-500 hover:brightness-110 text-black font-mono font-bold text-xs tracking-wide transition shadow-lg shadow-red-600/25 flex items-center gap-2">
+          <i class="fa-solid fa-briefcase"></i>
+          <span>RECRUITER KIT</span>
+        </button>
+        <button onclick="toggleMobileActMenu()" class="lg:hidden p-2 rounded-xl bg-white/5 border border-white/10 text-zinc-200">
+          <i class="fa-solid fa-bars"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Scene Jump Drawer -->
+    <div id="mobile-act-menu" class="hidden lg:hidden mt-2 hud-glass rounded-2xl p-3 grid grid-cols-2 sm:grid-cols-6 gap-1.5 font-mono text-xs">
+      <a href="#scene-1" onclick="toggleMobileActMenu()" class="px-3 py-2 rounded-lg bg-white/5 text-amber-300 text-center">01 OPENING</a>
+      <a href="#scene-2" onclick="toggleMobileActMenu()" class="px-3 py-2 rounded-lg bg-white/5 text-zinc-200 text-center">02 UNIVERSE</a>
+      <a href="#scene-3" onclick="toggleMobileActMenu()" class="px-3 py-2 rounded-lg bg-white/5 text-zinc-200 text-center">03 TIMELINE</a>
+      <a href="#scene-4" onclick="toggleMobileActMenu()" class="px-3 py-2 rounded-lg bg-white/5 text-zinc-200 text-center">04 PROJECTS</a>
+      <a href="#scene-5" onclick="toggleMobileActMenu()" class="px-3 py-2 rounded-lg bg-white/5 text-scarlet text-center">05 FINALE</a>
+      <a href="https://www.linkedin.com/in/mohammad-arshad-ahammed-a35b58350?utm_source=share_via&utm_content=profile&utm_medium=member_android" target="_blank" rel="noopener noreferrer" class="px-3 py-2 rounded-lg bg-red-500/15 border border-red-500/30 text-amber-200 text-center">LINKEDIN ↗</a>
+    </div>
+  </header>
+
+  <!-- Main 5-Scene Film Scroll Container -->
+  <main class="relative z-10">
+
+    <!-- =========================================================================
+         SCENE 1 — THE OPENING (00:00–00:06 IN REFERENCE VIDEO)
+         ========================================================================= -->
+    <section id="scene-1" data-scene="1" class="min-h-screen relative flex flex-col items-center justify-center px-4 pt-20 pb-12 overflow-hidden">
+      <!-- Radial Crimson Studio Backlight -->
+      <div class="absolute inset-0 pointer-events-none flex items-center justify-center">
+        <div class="w-[75vw] h-[55vh] rounded-full bg-red-600/20 blur-[120px]"></div>
+      </div>
+
+      <!-- Top Tracked Subtitle -->
+      <div class="animate-hud-snap font-mono text-[11px] sm:text-xs tracking-[0.42em] text-amber-200/90 uppercase mb-2 sm:mb-3 text-center">
+        --- WELCOME TO MY WORLD ---
+      </div>
+
+      <!-- Monumental Scarlet Wordmark -->
+      <div class="relative w-full max-w-7xl flex items-center justify-center my-1">
+        <h1 class="monument-wordmark animate-title-rise text-[24vw] sm:text-[21vw] lg:text-[235px] text-center tracking-tight leading-none w-full">
+          ARSHAD
+        </h1>
+        <div class="sr-only">MOHAMMAD ARSHAD AHAMMED</div>
+
+        <!-- Left Floating Telemetry Badge (Matching Video Left Tag) -->
+        <div class="animate-hud-snap hidden md:flex flex-col gap-2 absolute left-2 lg:left-6 bottom-6 hud-glass px-4 py-3 rounded-xl border-l-2 border-scarlet">
+          <span class="font-mono text-[10px] text-amber-400 tracking-widest uppercase">MOHAMMAD ARSHAD AHAMMED</span>
+          <span class="font-display font-bold text-sm text-white">AI-Native Full-Stack &amp; IoT Engineer</span>
+          <span class="font-mono text-[11px] text-zinc-400">Antigravity • Codex • Claude Code</span>
+        </div>
+
+        <!-- Right Matrix Dots + Role Chips (Matching Video Right Dots) -->
+        <div class="animate-hud-snap hidden md:flex flex-col items-end gap-2 absolute right-2 lg:right-6 bottom-6">
+          <div class="grid grid-cols-6 gap-1.5 opacity-60 mb-1">
+            <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span><span class="w-1.5 h-1.5 rounded-full bg-zinc-500"></span><span class="w-1.5 h-1.5 rounded-full bg-scarlet"></span><span class="w-1.5 h-1.5 rounded-full bg-zinc-500"></span><span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span><span class="w-1.5 h-1.5 rounded-full bg-zinc-500"></span>
+            <span class="w-1.5 h-1.5 rounded-full bg-zinc-500"></span><span class="w-1.5 h-1.5 rounded-full bg-scarlet"></span><span class="w-1.5 h-1.5 rounded-full bg-zinc-500"></span><span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span><span class="w-1.5 h-1.5 rounded-full bg-zinc-500"></span><span class="w-1.5 h-1.5 rounded-full bg-scarlet"></span>
+          </div>
+          <div class="hud-glass px-3.5 py-2 rounded-xl text-right font-mono text-[11px] text-zinc-300">
+            <div>B.Tech ECE • MSME EMS Certified</div>
+            <div class="text-amber-300">SAP ABAP • Kotlin • ESP32 / Arduino</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom HUD Chips & Scroll Prompt -->
+      <div class="animate-hud-snap mt-8 sm:mt-10 flex flex-wrap items-center justify-center gap-2.5 z-20">
+        <span class="px-3 py-1 rounded-full hud-glass font-mono text-[11px] text-amber-300 border border-amber-500/30">AI-NATIVE FULL-STACK</span>
+        <span class="px-3 py-1 rounded-full hud-glass font-mono text-[11px] text-red-300 border border-red-500/30">ESP32 &amp; ARDUINO</span>
+        <span class="px-3 py-1 rounded-full hud-glass font-mono text-[11px] text-zinc-200 border border-white/15">SAP ABAP RAP</span>
+        <span class="px-3 py-1 rounded-full hud-glass font-mono text-[11px] text-emerald-300 border border-emerald-500/30">0-TO-1 RAPID PROTOTYPER</span>
+        <a href="https://www.linkedin.com/in/mohammad-arshad-ahammed-a35b58350?utm_source=share_via&utm_content=profile&utm_medium=member_android" target="_blank" rel="noopener noreferrer" class="px-3 py-1 rounded-full bg-red-500/20 hover:bg-red-500/30 font-mono text-[11px] text-amber-200 border border-red-500/40 transition flex items-center gap-1.5">
+          <i class="fa-brands fa-linkedin"></i>
+          <span>MOHAMMAD ARSHAD AHAMMED</span>
+        </a>
+      </div>
+
+      <a href="#scene-2" class="animate-hud-snap mt-8 flex flex-col items-center gap-1.5 text-zinc-400 hover:text-amber-300 transition font-mono text-[10px] tracking-[0.3em] uppercase">
+        <span>SCROLL TO ENTER UNIVERSE</span>
+        <i class="fa-solid fa-chevron-down animate-bounce text-scarlet"></i>
+      </a>
+    </section>
+
+    <!-- =========================================================================
+         SCENE 2 — THE BUILDER UNIVERSE (00:07–00:15 IN REFERENCE VIDEO)
+         ========================================================================= -->
+    <section id="scene-2" data-scene="2" class="min-h-screen relative flex flex-col items-center justify-center py-24 px-4 overflow-hidden">
+      <!-- Warm Golden/Crimson Center Aura -->
+      <div class="absolute inset-0 pointer-events-none flex items-center justify-center">
+        <div class="w-[65vw] h-[55vh] rounded-full bg-amber-500/15 blur-[130px]"></div>
+      </div>
+
+      <!-- Centered Monumental Title -->
+      <div class="text-center z-20 mb-10 sm:mb-14">
+        <div class="font-mono text-xs tracking-[0.35em] text-amber-400 uppercase mb-2">ACT II // STACK &amp; AGENTIC ECOSYSTEM</div>
+        <h2 class="font-display text-3xl sm:text-5xl lg:text-6xl font-bold tracking-[0.14em] uppercase text-white drop-shadow-[0_0_24px_rgba(245,158,11,0.35)]">
+          THE BUILDER UNIVERSE
+        </h2>
+        <p class="text-xs sm:text-sm text-zinc-400 max-w-xl mx-auto mt-3 font-mono">
+          Orchestrating agentic coding engines with full-stack cloud infrastructure, enterprise SAP ABAP, and physical microcontrollers.
+        </p>
+      </div>
+
+      <!-- 3D Perspective Orbiting Stack Grid Around Center Silhouette -->
+      <div class="relative w-full max-w-7xl mx-auto z-20">
+        <!-- Center Golden Rim-Lit Silhouette Backdrop -->
+        <div class="hidden lg:flex absolute inset-0 items-center justify-center pointer-events-none opacity-85">
+          <svg viewBox="0 0 260 360" class="h-[340px] w-auto drop-shadow-[0_0_35px_rgba(251,191,36,0.55)]">
+            <defs>
+              <linearGradient id="goldRim2" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#fbbf24" />
+                <stop offset="50%" stop-color="#09090d" />
+                <stop offset="100%" stop-color="#ff2a1f" />
+              </linearGradient>
+            </defs>
+            <path d="M130 34 C148 34 160 48 160 68 C160 86 150 100 140 105 L186 122 C202 129 212 146 216 170 L226 268 L198 272 L190 190 L182 350 L78 350 L70 190 L62 272 L34 268 L44 170 C48 146 58 129 74 122 L120 105 C110 100 100 86 100 68 C100 48 112 34 130 34 Z"
+                  fill="url(#goldRim2)" />
+            <path d="M130 38 C146 38 156 50 156 68 C156 84 147 97 138 102 L182 119 C197 126 206 142 210 166 L220 264 L200 268 L192 186 L178 350 L82 350 L68 186 L60 268 L40 264 L50 166 C54 142 63 126 78 119 L122 102 C113 97 104 84 104 68 C104 50 114 38 130 38 Z"
+                  fill="#060609" />
+          </svg>
+        </div>
+
+        <!-- 12 Depth-Layered Tool & Stack Cards -->
+        <div id="universe-cards-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5 relative z-10">
+          <!-- Populated dynamically via JS with depth stagger & glow tags -->
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================================
+         SCENE 3 — JOURNEY THROUGH TIME (INTERACTIVE CLOCK & 2021–2026 ARC)
+         ========================================================================= -->
+    <section id="scene-3" data-scene="3" class="min-h-screen relative flex flex-col justify-between py-24 px-4 sm:px-8 overflow-hidden">
+      <div class="max-w-7xl mx-auto w-full z-20">
+        <!-- Left Title Matching Reference Video -->
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
+          <div>
+            <div class="font-mono text-xs tracking-[0.32em] text-amber-400 uppercase mb-1">ACT III // CHRONOLOGY &amp; EVOLUTION</div>
+            <h2 class="font-monument text-4xl sm:text-6xl tracking-wide uppercase text-white leading-none">
+              JOURNEY <span class="text-amber-400">THROUGH</span> TIME
+            </h2>
+          </div>
+          <div class="hud-glass px-4 py-2 rounded-xl font-mono text-xs text-amber-200 border border-amber-500/30">
+            <i class="fa-solid fa-compass mr-2 text-amber-400"></i>Move cursor or tap any year (2021–2026) to swing light beam
+          </div>
+        </div>
+
+        <!-- Interactive SVG Clock / Compass Mechanism + 6-Node Curved Timeline Arc -->
+        <div id="timeline-stage" class="relative w-full rounded-3xl hud-glass border border-amber-500/25 p-4 sm:p-8 overflow-hidden">
+          <!-- Interactive Clock Hand & Volumetric Light Cone SVG -->
+          <div class="relative w-full h-[230px] sm:h-[290px] select-none">
+            <svg id="clock-arc-svg" viewBox="0 0 1000 320" class="w-full h-full overflow-visible">
+              <defs>
+                <radialGradient id="clockGlow" cx="50%" cy="0%" r="85%">
+                  <stop offset="0%" stop-color="#fbbf24" stop-opacity="0.55" />
+                  <stop offset="55%" stop-color="#f59e0b" stop-opacity="0.14" />
+                  <stop offset="100%" stop-color="#050507" stop-opacity="0" />
+                </radialGradient>
+                <linearGradient id="beamCone" x1="50%" y1="0%" x2="50%" y2="100%">
+                  <stop offset="0%" stop-color="#fef08a" stop-opacity="0.65" />
+                  <stop offset="65%" stop-color="#f59e0b" stop-opacity="0.18" />
+                  <stop offset="100%" stop-color="#ff2a1f" stop-opacity="0" />
+                </linearGradient>
+              </defs>
+
+              <!-- Upper Giant Glowing Clock Dial -->
+              <circle cx="500" cy="18" r="145" fill="url(#clockGlow)" />
+              <circle cx="500" cy="18" r="118" fill="none" stroke="#fbbf24" stroke-width="2" stroke-opacity="0.65" />
+              <circle cx="500" cy="18" r="104" fill="none" stroke="#f59e0b" stroke-width="1" stroke-dasharray="4 8" stroke-opacity="0.5" />
+
+              <!-- Curved Timeline Arc Track -->
+              <path d="M 110 250 Q 500 175 890 250" fill="none" stroke="rgba(251, 191, 36, 0.35)" stroke-width="2" />
+
+              <!-- Dynamic Volumetric Light Cone & Two Angled Clock Hands (Rotated by JS) -->
+              <g id="clock-beam-group" transform="translate(500, 18)">
+                <polygon points="0,0 -95,295 95,295" fill="url(#beamCone)" />
+                <line x1="0" y1="0" x2="-48" y2="275" stroke="#fef08a" stroke-width="2.5" stroke-opacity="0.85" />
+                <line x1="0" y1="0" x2="48" y2="275" stroke="#fbbf24" stroke-width="2" stroke-opacity="0.75" />
+                <circle cx="0" cy="0" r="8" fill="#fef08a" />
+              </g>
+            </svg>
+
+            <!-- 6 Interactive Year Nodes Positioned Along the Arc -->
+            <div class="absolute inset-x-0 bottom-2 sm:bottom-4 grid grid-cols-3 sm:grid-cols-6 gap-2 px-2 sm:px-8">
+              <button onclick="selectTimelineYear(0)" data-year-idx="0" class="year-node-btn group flex flex-col items-center p-2 rounded-xl transition">
+                <span class="font-monument text-xl sm:text-2xl text-amber-300 group-hover:scale-110 transition">2021</span>
+                <span class="w-2.5 h-2.5 rounded-full bg-amber-400 shadow-[0_0_12px_#fbbf24] mt-1"></span>
+                <span class="font-mono text-[10px] text-zinc-400 mt-1 hidden sm:block">ECE &amp; EMS</span>
+              </button>
+              <button onclick="selectTimelineYear(1)" data-year-idx="1" class="year-node-btn group flex flex-col items-center p-2 rounded-xl transition">
+                <span class="font-monument text-xl sm:text-2xl text-zinc-400 group-hover:text-amber-300 group-hover:scale-110 transition">2022</span>
+                <span class="w-2.5 h-2.5 rounded-full bg-zinc-600 group-hover:bg-amber-400 mt-1"></span>
+                <span class="font-mono text-[10px] text-zinc-400 mt-1 hidden sm:block">ESP32 / UNO</span>
+              </button>
+              <button onclick="selectTimelineYear(2)" data-year-idx="2" class="year-node-btn group flex flex-col items-center p-2 rounded-xl transition">
+                <span class="font-monument text-xl sm:text-2xl text-zinc-400 group-hover:text-amber-300 group-hover:scale-110 transition">2023</span>
+                <span class="w-2.5 h-2.5 rounded-full bg-zinc-600 group-hover:bg-amber-400 mt-1"></span>
+                <span class="font-mono text-[10px] text-zinc-400 mt-1 hidden sm:block">KOTLIN &amp; API</span>
+              </button>
+              <button onclick="selectTimelineYear(3)" data-year-idx="3" class="year-node-btn group flex flex-col items-center p-2 rounded-xl transition">
+                <span class="font-monument text-xl sm:text-2xl text-zinc-400 group-hover:text-amber-300 group-hover:scale-110 transition">2024</span>
+                <span class="w-2.5 h-2.5 rounded-full bg-zinc-600 group-hover:bg-amber-400 mt-1"></span>
+                <span class="font-mono text-[10px] text-zinc-400 mt-1 hidden sm:block">SAP ABAP</span>
+              </button>
+              <button onclick="selectTimelineYear(4)" data-year-idx="4" class="year-node-btn group flex flex-col items-center p-2 rounded-xl transition">
+                <span class="font-monument text-xl sm:text-2xl text-zinc-400 group-hover:text-amber-300 group-hover:scale-110 transition">2025</span>
+                <span class="w-2.5 h-2.5 rounded-full bg-zinc-600 group-hover:bg-amber-400 mt-1"></span>
+                <span class="font-mono text-[10px] text-zinc-400 mt-1 hidden sm:block">HACKATHONS</span>
+              </button>
+              <button onclick="selectTimelineYear(5)" data-year-idx="5" class="year-node-btn group flex flex-col items-center p-2 rounded-xl transition">
+                <span class="font-monument text-xl sm:text-2xl text-zinc-400 group-hover:text-amber-300 group-hover:scale-110 transition">2026</span>
+                <span class="w-2.5 h-2.5 rounded-full bg-zinc-600 group-hover:bg-amber-400 mt-1"></span>
+                <span class="font-mono text-[10px] text-zinc-400 mt-1 hidden sm:block">AI-NATIVE 0→1</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Active Milestone Spotlight Panel -->
+          <div id="timeline-detail-card" class="mt-4 rounded-2xl bg-black/70 border border-amber-500/30 p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <div class="flex items-center gap-2.5 mb-1">
+                <span id="tl-year-badge" class="px-2.5 py-0.5 rounded bg-amber-500/20 border border-amber-500/40 font-mono text-xs font-bold text-amber-300">2021</span>
+                <span id="tl-tag" class="font-mono text-xs text-scarlet uppercase tracking-wider">FOUNDATION &amp; ELECTRONICS</span>
+              </div>
+              <h3 id="tl-title" class="font-display text-xl sm:text-2xl font-bold text-white">Diploma in ECE &amp; MSME EMS Technician Certification</h3>
+              <p id="tl-desc" class="text-sm text-zinc-300 mt-1.5 max-w-3xl leading-relaxed">
+                Mastered PCB assembly, soldering, multimeter/oscilloscope diagnostics, and circuit-level hardware troubleshooting—building the physical electronics foundation behind every hardware prototype.
+              </p>
+            </div>
+            <div id="tl-pills" class="flex flex-wrap gap-1.5 md:justify-end shrink-0">
+              <span class="px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 font-mono text-[11px] text-amber-200">MSME EMS</span>
+              <span class="px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 font-mono text-[11px] text-amber-200">PCB Diagnostics</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================================
+         SCENE 4 — CURVED 3D PROJECT GALLERY & LIVE M-ATM HARDWARE RIG
+         ========================================================================= -->
+    <section id="scene-4" data-scene="4" class="min-h-screen relative py-24 px-4 sm:px-8 overflow-hidden">
+      <div class="max-w-7xl mx-auto z-20 relative">
+        <!-- Header Matching Video ("PROJECTS" + "Build Without Limits") -->
+        <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10">
+          <div>
+            <div class="font-mono text-xs tracking-[0.35em] text-scarlet uppercase mb-1">PROJECTS // ACT IV</div>
+            <h2 class="font-display text-4xl sm:text-6xl font-bold text-white tracking-tight">
+              Build Without <span class="text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-amber-500 to-scarlet">Limits.</span>
+            </h2>
+            <p class="text-sm sm:text-base text-zinc-300 mt-2 max-w-2xl">
+              Click any panel in the 3D panoramic showcase to inspect system architecture and debugging ownership—or launch the <strong class="text-amber-300">Live M-ATM Hardware Rig</strong> right below.
+            </p>
+          </div>
+
+          <!-- Toggle Between Panoramic Gallery & Live M-ATM Workbench -->
+          <div class="flex flex-wrap items-center gap-2.5">
+            <button onclick="switchScene4View('gallery')" id="btn-s4-gallery" class="px-4 py-2.5 rounded-xl bg-scarlet text-white font-mono font-bold text-xs tracking-wider transition shadow-lg shadow-red-600/30">
+              <i class="fa-solid fa-layer-group mr-1.5"></i>3D PROJECT WALL (9)
+            </button>
+            <button onclick="switchScene4View('matm')" id="btn-s4-matm" class="px-4 py-2.5 rounded-xl hud-glass hover:border-amber-400/60 text-amber-300 font-mono font-bold text-xs tracking-wider transition flex items-center gap-2">
+              <i class="fa-solid fa-microchip"></i>
+              <span>LAUNCH LIVE M-ATM WORKBENCH</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- VIEW A: CURVED 3D PANORAMIC PROJECT WALL -->
+        <div id="scene4-gallery-view">
+          <div id="curved-projects-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            <!-- Rendered by JS with subtle perspective arc angles -->
+          </div>
+        </div>
+
+        <!-- VIEW B: INTERACTIVE M-ATM & ESP32/ARDUINO HARDWARE RIG -->
+        <div id="scene4-matm-view" class="hidden">
+          <div class="hud-glass rounded-3xl border border-amber-500/35 p-5 sm:p-8">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 mb-6 border-b border-white/10">
+              <div>
+                <span class="font-mono text-xs text-amber-400 uppercase tracking-widest">LIVE EMBEDDED TELEMETRY TERMINAL</span>
+                <h3 class="font-display text-2xl sm:text-3xl font-bold text-white mt-0.5">M-ATM Cardless Biometric &amp; OTP Security Rig</h3>
+              </div>
+              <button onclick="resetMatmSim()" class="self-start px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 font-mono text-xs text-zinc-200">
+                <i class="fa-solid fa-rotate-right text-amber-400 mr-1.5"></i>Reset Firmware
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+              <!-- Left 6 Cols: 16x2 I2C LCD + Biometric + 5V Relay Controls -->
+              <div class="lg:col-span-6 space-y-4">
+                <div class="lcd-screen rounded-2xl p-4">
+                  <div class="flex justify-between text-[10px] text-amber-300/80 mb-1">
+                    <span>16x2 I2C LCD (0x27)</span>
+                    <span id="matm-state-pill">STATE: IDLE_READY</span>
+                  </div>
+                  <div id="lcd-line-1" class="text-lg sm:text-xl font-bold text-white tracking-widest truncate">M-ATM SECURE OS</div>
+                  <div id="lcd-line-2" class="text-sm sm:text-base text-amber-300 tracking-wider mt-1 truncate">1.SCAN FINGER &gt;</div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <button onclick="simScanFingerprint()" class="py-3.5 px-4 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/50 text-amber-200 font-bold text-sm transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-fingerprint text-lg text-amber-400"></i>
+                    <span>1. Scan Biometric</span>
+                  </button>
+                  <button onclick="simRemoteFreeze()" class="py-3.5 px-4 rounded-xl bg-red-500/20 hover:bg-red-500/30 border border-red-500/50 text-red-200 font-bold text-sm transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-lock text-scarlet"></i>
+                    <span>Remote Freeze</span>
+                  </button>
+                </div>
+
+                <!-- Arduino / ESP32 5V Relay Toggle -->
+                <div class="rounded-2xl bg-black/60 border border-white/10 p-4 flex items-center justify-between gap-3">
+                  <div>
+                    <div class="font-mono text-xs text-zinc-300 font-semibold">ESP32 / Arduino 5V Optocoupler Relay</div>
+                    <div id="relay-state-label" class="font-mono text-[11px] text-zinc-400 mt-0.5">GPIO 26: OPEN (0V)</div>
+                  </div>
+                  <button onclick="toggleRelaySim()" class="px-4 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 font-mono text-xs text-amber-200">
+                    <i class="fa-solid fa-bolt mr-1.5"></i>Toggle Relay
+                  </button>
+                </div>
+
+                <!-- UART / Flask Serial Monitor -->
+                <div>
+                  <div class="font-mono text-[11px] text-zinc-400 mb-1.5">ESP32 UART2 &amp; Python Flask REST Telemetry:</div>
+                  <div id="matm-serial-log" class="font-mono text-xs text-emerald-400 bg-black/85 p-3.5 rounded-xl border border-white/10 h-28 overflow-y-auto space-y-1">
+                    <div>[BOOT] ESP32 WROOM-32 online. R307 Optical Sensor &amp; 16x2 I2C LCD ready.</div>
+                    <div>[WAIT] Step 1: Click "Scan Biometric" to authenticate fingerprint hash...</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Right 6 Cols: Interactive 4x4 Matrix Keypad -->
+              <div class="lg:col-span-6 rounded-2xl bg-black/65 border border-white/10 p-5 flex flex-col justify-between">
+                <div class="flex items-center justify-between font-mono text-xs mb-3">
+                  <span class="text-zinc-300">2. 4x4 MATRIX KEYPAD (ENTER OTP: <strong class="text-amber-300">4829</strong>)</span>
+                  <span id="keypad-buffer" class="text-amber-300 font-bold">[ ____ ]</span>
+                </div>
+                <div class="grid grid-cols-4 gap-2 font-mono text-base flex-1">
+                  <button onclick="pressKey('1')" class="py-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-white font-bold">1</button>
+                  <button onclick="pressKey('2')" class="py-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-white font-bold">2</button>
+                  <button onclick="pressKey('3')" class="py-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-white font-bold">3</button>
+                  <button onclick="pressKey('A')" class="py-3 rounded-xl bg-zinc-950 hover:bg-zinc-900 border border-white/10 text-amber-400 font-bold">A</button>
+                  <button onclick="pressKey('4')" class="py-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-white font-bold">4</button>
+                  <button onclick="pressKey('5')" class="py-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-white font-bold">5</button>
+                  <button onclick="pressKey('6')" class="py-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-white font-bold">6</button>
+                  <button onclick="pressKey('B')" class="py-3 rounded-xl bg-zinc-950 hover:bg-zinc-900 border border-white/10 text-amber-400 font-bold">B</button>
+                  <button onclick="pressKey('7')" class="py-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-white font-bold">7</button>
+                  <button onclick="pressKey('8')" class="py-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-white font-bold">8</button>
+                  <button onclick="pressKey('9')" class="py-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-white font-bold">9</button>
+                  <button onclick="pressKey('C')" class="py-3 rounded-xl bg-red-950/60 hover:bg-red-900/60 border border-red-500/30 text-red-300 font-bold">CLR</button>
+                  <button onclick="pressKey('*')" class="py-3 rounded-xl bg-zinc-950 hover:bg-zinc-900 border border-white/10 text-zinc-400 font-bold">*</button>
+                  <button onclick="pressKey('0')" class="py-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-white font-bold">0</button>
+                  <button onclick="pressKey('#')" class="py-3 rounded-xl bg-emerald-600/30 hover:bg-emerald-600/50 border border-emerald-500/40 text-emerald-300 font-bold">OK</button>
+                  <button onclick="pressKey('D')" class="py-3 rounded-xl bg-zinc-950 hover:bg-zinc-900 border border-white/10 text-amber-400 font-bold">D</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================================
+         SCENE 5 — CINEMATIC OUTRO FINALE (00:29–00:34 IN REFERENCE VIDEO)
+         ========================================================================= -->
+    <section id="scene-5" data-scene="5" class="min-h-screen relative finale-diagonal flex items-center py-24 px-4 sm:px-8 overflow-hidden border-t border-red-500/30">
+      <!-- Giant Scarlet Background Wordmark -->
+      <div class="absolute inset-0 flex items-center justify-center pointer-events-none opacity-25">
+        <span class="font-monument text-[26vw] text-black tracking-tight leading-none select-none">ARSHAD</span>
+      </div>
+
+      <div class="max-w-7xl mx-auto w-full relative z-20 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+        <!-- Left 7 Cols: Bold Editorial Finale Pitch & Cyber-Machine Silhouette -->
+        <div class="lg:col-span-7 space-y-6">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-black/50 border border-white/20 font-mono text-xs text-amber-200">
+            <span class="w-2 h-2 rounded-full bg-amber-300 animate-ping"></span>
+            <span>ACT V // END CREDITS &amp; DIRECT COLLABORATION</span>
+          </div>
+
+          <h2 class="font-monument text-5xl sm:text-7xl lg:text-8xl text-white uppercase leading-[0.92] drop-shadow-[0_6px_25px_rgba(0,0,0,0.65)]">
+            READY TO SHIP<br />END TO END.
+          </h2>
+
+          <p class="text-base sm:text-lg text-white/90 max-w-xl font-medium leading-relaxed drop-shadow">
+            Whether you need a 0-to-1 full-stack web/mobile product, an enterprise SAP ABAP workflow, or an ESP32/Arduino hardware prototype—let’s build and deploy it.
+          </p>
+
+          <!-- One-Click Recruiter Copy Actions -->
+          <div class="flex flex-wrap gap-3 pt-2">
+            <button onclick="copyRecruiterAsset('resume')" class="px-5 py-3 rounded-xl bg-black hover:bg-zinc-900 text-amber-300 border border-amber-400/50 font-mono font-bold text-xs sm:text-sm transition shadow-xl flex items-center gap-2">
+              <i class="fa-solid fa-copy"></i>
+              <span>Copy Resume Summary</span>
+            </button>
+            <button onclick="copyRecruiterAsset('linkedinHeadline')" class="px-4 py-3 rounded-xl bg-black/80 hover:bg-zinc-900 text-white border border-white/25 font-mono font-bold text-xs sm:text-sm transition shadow-xl flex items-center gap-2">
+              <i class="fa-solid fa-heading text-amber-400"></i>
+              <span>Copy LinkedIn Headline</span>
+            </button>
+            <button onclick="copyRecruiterAsset('linkedin')" class="px-5 py-3 rounded-xl bg-white hover:bg-zinc-100 text-black font-mono font-bold text-xs sm:text-sm transition shadow-xl flex items-center gap-2">
+              <i class="fa-brands fa-linkedin text-red-600"></i>
+              <span>Copy LinkedIn About Bio</span>
+            </button>
+            <a href="https://www.linkedin.com/in/mohammad-arshad-ahammed-a35b58350?utm_source=share_via&utm_content=profile&utm_medium=member_android" target="_blank" rel="noopener noreferrer" class="px-5 py-3 rounded-xl bg-zinc-950 hover:bg-zinc-900 text-amber-300 border border-amber-300/60 font-mono font-bold text-xs sm:text-sm transition shadow-xl flex items-center gap-2">
+              <i class="fa-solid fa-arrow-up-right-from-square"></i>
+              <span>Open LinkedIn Profile</span>
+            </a>
+          </div>
+
+          <!-- Sleek Cyber-Machine / Sports-Car Silhouette Motif (Matching Video Finale) -->
+          <div class="pt-4">
+            <svg viewBox="0 0 560 130" class="w-full max-w-lg h-auto drop-shadow-[0_12px_25px_rgba(0,0,0,0.85)]">
+              <defs>
+                <linearGradient id="carBody" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#09090d" />
+                  <stop offset="55%" stop-color="#1c0606" />
+                  <stop offset="100%" stop-color="#ff2a1f" />
+                </linearGradient>
+              </defs>
+              <!-- Aerodynamic Low-Slung Supercar Silhouette -->
+              <path d="M25 96 L52 74 L145 64 L225 32 L355 30 L435 58 L525 68 L542 88 L522 98 L475 98 C475 76 435 76 435 98 L165 98 C165 76 125 76 125 98 L42 98 Z"
+                    fill="url(#carBody)" stroke="#fbbf24" stroke-width="1.5" stroke-opacity="0.7" />
+              <!-- Windshield & Side Glass -->
+              <polygon points="228,38 345,36 408,58 205,58" fill="#050507" stroke="#ff2a1f" stroke-width="1" />
+              <!-- Glowing Headlight & Taillight Streaks -->
+              <line x1="495" y1="73" x2="538" y2="76" stroke="#fef08a" stroke-width="3" />
+              <line x1="28" y1="78" x2="62" y2="75" stroke="#ff2a1f" stroke-width="3.5" />
+              <!-- Wheels -->
+              <circle cx="145" cy="98" r="22" fill="#050507" stroke="#fbbf24" stroke-width="2.5" />
+              <circle cx="145" cy="98" r="9" fill="#ff2a1f" />
+              <circle cx="455" cy="98" r="22" fill="#050507" stroke="#fbbf24" stroke-width="2.5" />
+              <circle cx="455" cy="98" r="9" fill="#ff2a1f" />
+            </svg>
+          </div>
+        </div>
+
+        <!-- Right 5 Cols: Direct Contact & Credentials Card -->
+        <div class="lg:col-span-5 hud-glass rounded-3xl p-6 sm:p-8 border border-white/15 space-y-5">
+          <div class="flex items-center justify-between border-b border-white/10 pb-4">
+            <div>
+              <div class="font-mono text-xs text-amber-400">MOHAMMAD ARSHAD AHAMMED</div>
+              <div class="font-display text-xl font-bold text-white">Direct Coordinates</div>
+            </div>
+            <span class="px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-500/40 font-mono text-[11px] text-emerald-300">
+              AVAILABLE 2026
+            </span>
+          </div>
+
+          <div class="space-y-3 text-sm">
+            <div class="flex items-center justify-between py-2 border-b border-white/10">
+              <span class="text-zinc-400 font-mono text-xs">BASE</span>
+              <span class="text-white font-medium">Ponnur / Kakinada, AP, India</span>
+            </div>
+            <div class="flex items-center justify-between py-2 border-b border-white/10">
+              <span class="text-zinc-400 font-mono text-xs">CORE STACK</span>
+              <span class="text-amber-300 font-mono text-xs">Kotlin • Python • Supabase • ESP32</span>
+            </div>
+            <div class="flex items-center justify-between py-2 border-b border-white/10">
+              <span class="text-zinc-400 font-mono text-xs">ENTERPRISE</span>
+              <span class="text-zinc-200 font-mono text-xs">SAP ABAP RAP • MSME EMS</span>
+            </div>
+          </div>
+
+          <!-- Direct Social & Email Links -->
+          <div class="grid grid-cols-3 gap-2.5 pt-1">
+            <a href="mailto:arshad.dev@example.com" class="py-3 rounded-xl bg-white/5 hover:bg-scarlet/20 border border-white/10 hover:border-scarlet/50 flex flex-col items-center gap-1 text-xs font-mono text-zinc-200 transition">
+              <i class="fa-solid fa-envelope text-scarlet text-base"></i>
+              <span>Email</span>
+            </a>
+            <a href="https://github.com" target="_blank" rel="noopener noreferrer" class="py-3 rounded-xl bg-white/5 hover:bg-amber-500/20 border border-white/10 hover:border-amber-400/50 flex flex-col items-center gap-1 text-xs font-mono text-zinc-200 transition">
+              <i class="fa-brands fa-github text-amber-400 text-base"></i>
+              <span>GitHub</span>
+            </a>
+            <a href="https://www.linkedin.com/in/mohammad-arshad-ahammed-a35b58350?utm_source=share_via&utm_content=profile&utm_medium=member_android" target="_blank" rel="noopener noreferrer" class="py-3 rounded-xl bg-red-500/15 hover:bg-amber-500/25 border border-red-500/35 hover:border-amber-400/60 flex flex-col items-center gap-1 text-xs font-mono text-amber-200 transition">
+              <i class="fa-brands fa-linkedin text-amber-400 text-base"></i>
+              <span>LinkedIn</span>
+            </a>
+          </div>
+
+          <div class="pt-3 text-center font-mono text-[11px] text-zinc-500">
+            &copy; 2026 MOHAMMAD ARSHAD AHAMMED // 5-SCENE CINEMATIC WEBGL EDITION
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- =========================================================================
+       PROJECT ARCHITECTURE MODAL
+       ========================================================================= -->
+  <div id="project-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 backdrop-blur-md p-4">
+    <div class="hud-glass border border-amber-500/30 rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 sm:p-8 relative shadow-2xl">
+      <button onclick="closeProjectModal()" class="absolute top-5 right-5 w-9 h-9 rounded-xl bg-white/10 hover:bg-scarlet/40 text-white flex items-center justify-center transition">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+      <div id="project-modal-content"></div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       RECRUITER KIT DRAWER / MODAL
+       ========================================================================= -->
+  <div id="recruiter-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 backdrop-blur-md p-4">
+    <div class="hud-glass border border-scarlet/40 rounded-3xl max-w-3xl w-full max-h-[90vh] overflow-y-auto p-6 sm:p-8 relative shadow-2xl">
+      <div class="flex items-center justify-between pb-4 mb-5 border-b border-white/10">
+        <div>
+          <span class="font-mono text-xs text-scarlet uppercase tracking-widest">ATS-OPTIMIZED EXECUTIVE DOSSIER</span>
+          <h3 class="font-display text-2xl font-bold text-white">Mohammad Arshad Ahammed — Recruiter Kit</h3>
+        </div>
+        <div class="flex items-center gap-2">
+          <a href="https://www.linkedin.com/in/mohammad-arshad-ahammed-a35b58350?utm_source=share_via&utm_content=profile&utm_medium=member_android" target="_blank" rel="noopener noreferrer" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-red-500/20 hover:bg-red-500/30 border border-red-500/40 font-mono text-xs text-amber-200 transition">
+            <i class="fa-brands fa-linkedin"></i>
+            <span>LinkedIn</span>
+          </a>
+          <button onclick="closeRecruiterModal()" class="w-9 h-9 rounded-xl bg-white/10 hover:bg-scarlet/40 text-white flex items-center justify-center transition">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="space-y-5 text-sm">
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="font-mono text-xs font-bold text-amber-400 uppercase">01. Professional Resume Summary</span>
+            <button onclick="copyRecruiterAsset('resume')" class="px-3 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 font-mono text-xs">
+              <i class="fa-solid fa-copy mr-1"></i>Copy
+            </button>
+          </div>
+          <p class="p-4 rounded-2xl bg-black/70 border border-white/10 text-zinc-200 leading-relaxed">
+            MOHAMMAD ARSHAD AHAMMED — AI-Native Full-Stack &amp; Embedded Systems Engineer specializing in taking zero-to-one software and IoT hardware products from architecture to live deployment at startup speed. Proven track record shipping multi-role mobile/web applications (KidzoGo, Train Guard, Upastith, Kaammadat, TrustVault, Vahan Seva) and ESP32/Arduino hardware prototypes (M-ATM) by orchestrating agentic coding workflows (Google Antigravity, OpenAI Codex, Claude Code) alongside hands-on debugging, cloud infrastructure, and enterprise SAP ABAP engineering. Certified MSME EMS Technician with strong UI/UX execution and hackathon experience (Ratan Tata Innovation Hub, Designathon).
+          </p>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="font-mono text-xs font-bold text-amber-300 uppercase">02. LinkedIn Headline</span>
+            <button onclick="copyRecruiterAsset('linkedinHeadline')" class="px-3 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 font-mono text-xs">
+              <i class="fa-solid fa-copy mr-1"></i>Copy
+            </button>
+          </div>
+          <p class="p-4 rounded-2xl bg-black/70 border border-white/10 font-semibold text-white leading-relaxed">
+            MOHAMMAD ARSHAD AHAMMED | AI-Native Full-Stack &amp; Rapid Prototyping Engineer | Kotlin, Python, Supabase &amp; SAP ABAP | ESP32/Arduino &amp; EMS Technician | Builder of KidzoGo, Train Guard &amp; M-ATM
+          </p>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="font-mono text-xs font-bold text-scarlet uppercase">03. LinkedIn About Bio</span>
+            <button onclick="copyRecruiterAsset('linkedin')" class="px-3 py-1 rounded-lg bg-red-500/20 hover:bg-red-500/30 text-red-200 font-mono text-xs">
+              <i class="fa-solid fa-copy mr-1"></i>Copy
+            </button>
+          </div>
+          <div class="p-4 rounded-2xl bg-black/70 border border-white/10 text-zinc-200 leading-relaxed space-y-2">
+            <p>I am MOHAMMAD ARSHAD AHAMMED. I build end-to-end software and physical hardware prototypes fast—taking ideas from problem statement and system architecture to live deployment.</p>
+            <p>With a background in Electronics &amp; Communication Engineering (B.Tech ECE), MSME-certified EMS (Electronics Manufacturing Services) training, and SAP ABAP development, I bridge cloud/mobile engineering with real-world hardware and enterprise workflows. By combining agentic coding workflows (Google Antigravity, OpenAI Codex, Claude Code) with deep architectural fundamentals, I ship products like KidzoGo, Train Guard, M-ATM, Upastith, TrustVault, Kaammadat, and Vahan Seva from a blank screen or breadboard to live production.</p>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="font-mono text-xs font-bold text-emerald-400 uppercase">04. Full Technical Skills Matrix</span>
+            <button onclick="copyRecruiterAsset('skills')" class="px-3 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 font-mono text-xs">
+              <i class="fa-solid fa-copy mr-1"></i>Copy
+            </button>
+          </div>
+          <p class="p-4 rounded-2xl bg-black/70 border border-white/10 font-mono text-xs text-zinc-300 leading-relaxed">
+            Agentic AI Workflows: Google Antigravity, OpenAI Codex, Claude Code | Mobile &amp; Web: Kotlin, Android Studio, Python (FastAPI, Flask), JavaScript, REST APIs | Cloud &amp; DB: Supabase, Turso (SQLite), MongoDB, Vercel, Render, Backblaze B2 | Embedded &amp; Hardware: ESP32 (WROOM-32), Arduino Uno, Biometric UART, I2C LCD, Relay Systems, MSME EMS PCB Diagnostics | Enterprise &amp; Design: SAP ABAP (RAP, CDS Views, Data Dictionary, OData V4, SE38, MM02), Figma.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. DATA: UNIVERSE TOOLS, 2021–2026 TIMELINE & 9 CURVED GALLERY PROJECTS
+    // =========================================================================
+    const universeTools = [
+      { name: 'Android Studio', role: 'Mobile Telemetry & Maps', icon: 'fa-mobile-screen', brand: 'fa-solid', color: 'text-emerald-400' },
+      { name: 'Python / FastAPI', role: 'High-Speed APIs & Flask', icon: 'fa-python', brand: 'fa-brands', color: 'text-amber-300' },
+      { name: 'Supabase', role: 'Realtime DB & Auth', icon: 'fa-bolt', brand: 'fa-solid', color: 'text-emerald-400' },
+      { name: 'Turso', role: 'Edge SQLite Storage', icon: 'fa-database', brand: 'fa-solid', color: 'text-cyan-300' },
+      { name: 'MongoDB', role: 'Geospatial & Fleet Data', icon: 'fa-leaf', brand: 'fa-solid', color: 'text-emerald-400' },
+      { name: 'Vercel', role: 'Global Edge Hosting', icon: 'fa-triangle-exclamation', brand: 'fa-solid', color: 'text-white' },
+      { name: 'Render', role: 'Cloud Backend Services', icon: 'fa-server', brand: 'fa-solid', color: 'text-amber-400' },
+      { name: 'ESP32', role: 'Wi-Fi / Biometric Core', icon: 'fa-microchip', brand: 'fa-solid', color: 'text-scarlet' },
+      { name: 'Arduino Uno', role: 'Sensors & Relay Control', icon: 'fa-robot', brand: 'fa-solid', color: 'text-amber-400' },
+      { name: 'SAP ABAP', role: 'RAP, CDS & OData V4', icon: 'fa-cubes', brand: 'fa-solid', color: 'text-sky-400' },
+      { name: 'Antigravity / Codex / Claude', role: 'Agentic 0→1 Velocity', icon: 'fa-wand-magic-sparkles', brand: 'fa-solid', color: 'text-scarlet' }
+    ];
+
+    const timelineData = [
+      {
+        year: '2021',
+        angle: -46,
+        tag: 'FOUNDATION & ELECTRONICS',
+        title: 'Diploma in ECE & MSME EMS Technician Certification',
+        desc: 'Mastered PCB assembly, soldering, multimeter/oscilloscope fault diagnostics, and circuit-level electronics troubleshooting—establishing deep hardware reliability fundamentals.',
+        pills: ['MSME EMS Certified', 'PCB Diagnostics', 'Electronics Core']
+      },
+      {
+        year: '2022',
+        angle: -27,
+        tag: 'EMBEDDED PROTOTYPING',
+        title: 'Arduino Uno & ESP32 Sensor, Relay & Biometric Hardware Builds',
+        desc: 'Engineered microcontroller systems integrating optical fingerprint sensors, I2C character displays, matrix keypads, and 5V optocoupler relay automation circuits.',
+        pills: ['ESP32 WROOM-32', 'Arduino Uno', 'UART / I2C Protocols']
+      },
+      {
+        year: '2023',
+        angle: -9,
+        tag: 'NATIVE MOBILE & CLOUD',
+        title: 'Kotlin, Android Studio, Python Backends & REST API Architecture',
+        desc: 'Transitioned into full-stack product engineering—building native Kotlin Android apps backed by Python Flask/FastAPI services and normalized cloud databases.',
+        pills: ['Kotlin', 'Android Studio', 'Python FastAPI/Flask']
+      },
+      {
+        year: '2024',
+        angle: 9,
+        tag: 'ENTERPRISE ENGINEERING',
+        title: 'SAP ABAP RAP, CDS Views, Data Dictionary & OData V4 Services',
+        desc: 'Built end-to-end ABAP RAP applications in Eclipse ADT (ZZ8768 Travel App), normalized Data Dictionary tables, behavior implementations, classical SE38 reports, and MM02 workflows.',
+        pills: ['SAP ABAP RAP', 'CDS Views', 'OData V4']
+      },
+      {
+        year: '2025',
+        angle: 27,
+        tag: '0-TO-1 FLAGSHIPS & HACKATHONS',
+        title: 'KidzoGo, Upastith (Ratan Tata Innovation Hub), Vahan Seva & Designathon',
+        desc: 'Shipped multi-role transit and verification platforms without dedicated GPS hardware; pitched Upastith at Ratan Tata Innovation Hub Hackathon and competed in UI/UX Designathon.',
+        pills: ['KidzoGo', 'Upastith', 'Ratan Tata Innovation Hub']
+      },
+      {
+        year: '2026',
+        angle: 46,
+        tag: 'AI-NATIVE VELOCITY',
+        title: 'Agentic Workflows + Train Guard, M-ATM, Kaammadat & TrustVault',
+        desc: 'Orchestrating Google Antigravity, OpenAI Codex, and Claude Code alongside hands-on debugging to ship end-to-end cloud & hardware systems at startup speed.',
+        pills: ['Train Guard', 'M-ATM', 'TrustVault & Kaammadat']
+      }
+    ];
+
+    const curvedProjects = [
+      {
+        id: 'kidzogo',
+        title: 'KidzoGo',
+        badge: 'MOBILE & MAPS',
+        subtitle: 'Real-Time Student School Transport App',
+        stack: ['Kotlin', 'Android Studio', 'Maps API', 'Supabase', 'MongoDB'],
+        problem: 'Parents and school coordinators lacked live, reliable visibility into daily school bus pickups and drops.',
+        architecture: 'Native Kotlin Android client with separate Parent & Driver role flows, custom top-down vehicle telemetry markers, and resilient background GPS polling.',
+        ownership: 'Hardened mobile location lifecycle states, retry queues, and live map marker interpolation across low-connectivity routes.'
+      },
+      {
+        id: 'trainguard',
+        title: 'Train Guard',
+        badge: 'IOT & RAILWAY SAFETY',
+        subtitle: 'Railway Safety & Incident Alerting System',
+        stack: ['Full-Stack', 'IoT Sensors', 'Cloud Telemetry', 'REST APIs'],
+        problem: 'Delayed communication between track/coach safety sensors and railway monitoring operators increases hazard risk.',
+        architecture: 'Bridges physical sensor telemetry nodes with a real-time cloud alert engine and operator response dashboard.',
+        ownership: 'Owned end-to-end schema design, alert prioritization APIs, and live cloud deployment.'
+      },
+      {
+        id: 'matm',
+        title: 'M-ATM',
+        badge: 'ESP32 + BIOMETRIC',
+        subtitle: 'Cardless & Mobileless Biometric ATM Terminal',
+        stack: ['ESP32-WROOM-32', 'Biometric UART', '4x4 Keypad', '16x2 I2C LCD', 'Python Flask'],
+        problem: 'Physical ATM card skimming and smartphone dependency create barriers for secure kiosk transactions.',
+        architecture: 'ESP32 orchestrates optical fingerprint authentication + 4x4 matrix keypad OTP entry on a 16x2 I2C LCD, backed by a Python Flask verification & remote account freeze API.',
+        ownership: 'Debugged UART2 serial packet timing, keypad debounce, I2C bus stability, and instant remote freeze enforcement.'
+      },
+      {
+        id: 'upastith',
+        title: 'Upastith',
+        badge: 'HACKATHON FINALIST',
+        subtitle: 'Hardware-Free 4-Panel College Bus Tracking',
+        stack: ['Mobile App', 'Render', 'MongoDB', 'Google Maps'],
+        problem: 'Installing dedicated GPS hardware trackers across entire college bus fleets is costly and maintenance-heavy.',
+        architecture: '4-role ecosystem (Student, Teacher, Coordinator, Driver) leveraging driver mobile telemetry hosted on Render + MongoDB; pitched at Ratan Tata Innovation Hub Hackathon.',
+        ownership: 'Designed multi-role permissions, geospatial queries, and real-time commuter ETA views.'
+      },
+      {
+        id: 'trustvault',
+        title: 'TrustVault',
+        badge: 'ZERO-TRUST CLOUD',
+        subtitle: 'Role-Based Encrypted Document Vault',
+        stack: ['Python FastAPI', 'Turso', 'Backblaze B2', 'Audit Logs'],
+        problem: 'Shared sensitive documents often remain accessible indefinitely with zero visibility into who viewed them.',
+        architecture: 'FastAPI RBAC authorization engine with explicit owner approval workflows, instant access revocation, Backblaze B2 storage, and tamper-evident Turso audit logs.',
+        ownership: 'Implemented strict token scoping, instant revocation checks, and immutable access event logging.'
+      },
+      {
+        id: 'kaammadat',
+        title: 'Kaammadat',
+        badge: 'MARKETPLACE',
+        subtitle: 'Hyperlocal Daily-Wage Workforce Platform',
+        stack: ['Full-Stack Web/Mobile', 'Vercel', 'Supabase'],
+        problem: 'Local skilled workers (electricians, carpenters, helpers) struggle to connect quickly with nearby daily shifts.',
+        architecture: 'Mobile-first discovery and job matching platform deployed globally on Vercel with instant category and location filtering.',
+        ownership: 'Shipped end-to-end UX, database models, and production deployment in days using agentic workflows.'
+      },
+      {
+        id: 'vahanseva',
+        title: 'Vahan Seva',
+        badge: 'QR & BIOMETRIC',
+        subtitle: 'Roadside QR Vehicle Document Verification',
+        stack: ['Kotlin Android', 'Web Portal', 'QR Verification'],
+        problem: 'Manual roadside vehicle document checks are slow and prone to forged paperwork.',
+        architecture: 'Supports citizen, verified traffic officer, and admin roles for instant QR-code RC/Insurance verification.',
+        ownership: 'Built role-based verification screens and cryptographic QR payload validation.'
+      },
+      {
+        id: 'sapabap',
+        title: 'SAP ABAP RAP Suite',
+        badge: 'ENTERPRISE ERP',
+        subtitle: 'ABAP RAP Travel App & Classical Reporting',
+        stack: ['Eclipse ADT', 'ABAP RAP', 'CDS Views', 'OData V4', 'SE38 / MM02'],
+        problem: 'Enterprise ERP processes require transactional consistency, clean data modeling, and OData service exposure.',
+        architecture: 'Developed end-to-end ABAP RAP application (ZZ8768) with normalized Data Dictionary tables, CDS views, behavior implementations, OData V4 bindings, SE38 reports, and MM02 workflows.',
+        ownership: 'Architected full transactional behavior pools and service bindings in Eclipse ADT.'
+      },
+      {
+        id: 'emslab',
+        title: 'ESP32 / Arduino Lab',
+        badge: 'MSME EMS HARDWARE',
+        subtitle: 'Sensor, Relay & PCB Diagnostic Prototypes',
+        stack: ['Arduino Uno', 'ESP32', '5V Relays', 'PCB Diagnostics'],
+        problem: 'Hardware prototypes fail when power regulation, relay isolation, or sensor noise are overlooked.',
+        architecture: 'Custom sensor and optocoupler relay control rigs validated using MSME Electronics Manufacturing Services PCB diagnostic practices.',
+        ownership: 'Executed circuit assembly, multimeter/oscilloscope fault tracing, and embedded C++ firmware.'
+      }
+    ];
+
+    // =========================================================================
+    // 2. RENDER SCENE 2 UNIVERSE CARDS & SCENE 4 CURVED PROJECT WALL
+    // =========================================================================
+    function renderUniverseCards() {
+      const grid = document.getElementById('universe-cards-grid');
+      grid.innerHTML = universeTools.map((tool, idx) => `
+        <div class="universe-card rounded-2xl p-4 sm:p-5 flex items-center gap-3.5 animate-float-slow" style="animation-delay: ${(idx * 0.35).toFixed(2)}s">
+          <div class="w-11 h-11 rounded-xl bg-black/70 border border-white/10 flex items-center justify-center text-xl ${tool.color} shrink-0">
+            <i class="${tool.brand} ${tool.icon}"></i>
+          </div>
+          <div class="min-w-0">
+            <div class="font-display font-bold text-sm sm:text-base text-white truncate">${tool.name}</div>
+            <div class="font-mono text-[11px] text-zinc-400 truncate">${tool.role}</div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderCurvedProjects() {
+      const grid = document.getElementById('curved-projects-grid');
+      grid.innerHTML = curvedProjects.map((p, idx) => {
+        // Subtle panoramic arc tilt on desktop columns
+        const col = idx % 3;
+        const arcStyle = col === 0
+          ? 'lg:translate-y-2'
+          : col === 1
+            ? 'lg:-translate-y-2 border-amber-400/35'
+            : 'lg:translate-y-2';
+
+        return `
+          <div onclick="openProjectModal('${p.id}')" class="gallery-panel cursor-pointer rounded-2xl p-5 sm:p-6 flex flex-col justify-between ${arcStyle}">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-3">
+                <span class="px-2.5 py-0.5 rounded bg-red-500/15 border border-red-500/35 font-mono text-[10px] text-amber-300 tracking-wider">
+                  ${p.badge}
+                </span>
+                <span class="font-mono text-[11px] text-zinc-500">0${idx + 1}</span>
+              </div>
+              <h3 class="font-display text-xl font-bold text-white group-hover:text-amber-300">${p.title}</h3>
+              <p class="font-mono text-xs text-amber-400/90 mt-0.5 mb-3">${p.subtitle}</p>
+              <p class="text-sm text-zinc-300 leading-relaxed mb-4">${p.problem}</p>
+            </div>
+
+            <div>
+              <div class="flex flex-wrap gap-1.5 mb-4">
+                ${p.stack.map(s => `<span class="px-2 py-0.5 rounded bg-black/75 border border-white/10 font-mono text-[10px] text-zinc-300">${s}</span>`).join('')}
+              </div>
+              <div class="pt-3 border-t border-white/10 flex items-center justify-between font-mono text-xs text-amber-300">
+                <span>INSPECT ARCHITECTURE</span>
+                <i class="fa-solid fa-arrow-up-right-from-square"></i>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 3. SCENE 3 INTERACTIVE CLOCK & 2021–2026 TIMELINE CONTROLLER
+    // =========================================================================
+    let targetBeamAngle = -46;
+    let currentBeamAngle = -46;
+
+    function selectTimelineYear(index) {
+      const item = timelineData[index];
+      if (!item) return;
+      targetBeamAngle = item.angle;
+
+      // Update active year button styling
+      document.querySelectorAll('.year-node-btn').forEach((btn, i) => {
+        const yearSpan = btn.querySelector('span:first-child');
+        const dotSpan = btn.querySelector('span:nth-child(2)');
+        if (i === index) {
+          yearSpan.className = 'font-monument text-xl sm:text-2xl text-amber-300 scale-110 transition';
+          dotSpan.className = 'w-3 h-3 rounded-full bg-amber-300 shadow-[0_0_16px_#fbbf24] mt-1';
+        } else {
+          yearSpan.className = 'font-monument text-xl sm:text-2xl text-zinc-500 hover:text-amber-200 transition';
+          dotSpan.className = 'w-2.5 h-2.5 rounded-full bg-zinc-700 mt-1';
+        }
+      });
+
+      document.getElementById('tl-year-badge').textContent = item.year;
+      document.getElementById('tl-tag').textContent = item.tag;
+      document.getElementById('tl-title').textContent = item.title;
+      document.getElementById('tl-desc').textContent = item.desc;
+      document.getElementById('tl-pills').innerHTML = item.pills
+        .map(p => `<span class="px-2.5 py-1 rounded-lg bg-amber-500/10 border border-amber-500/30 font-mono text-[11px] text-amber-200">${p}</span>`)
+        .join('');
+    }
+
+    function initTimelinePointerControl() {
+      const stage = document.getElementById('timeline-stage');
+      if (!stage) return;
+
+      stage.addEventListener('mousemove', e => {
+        const rect = stage.getBoundingClientRect();
+        const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+        const idx = Math.min(timelineData.length - 1, Math.floor(ratio * timelineData.length));
+        selectTimelineYear(idx);
+      });
+    }
+
+    // =========================================================================
+    // 4. SCENE 4 SWITCHER, PROJECT MODAL & LIVE M-ATM SIMULATOR
+    // =========================================================================
+    function switchScene4View(view) {
+      const gallery = document.getElementById('scene4-gallery-view');
+      const matm = document.getElementById('scene4-matm-view');
+      const btnG = document.getElementById('btn-s4-gallery');
+      const btnM = document.getElementById('btn-s4-matm');
+
+      if (view === 'matm') {
+        gallery.classList.add('hidden');
+        matm.classList.remove('hidden');
+        btnM.className = 'px-4 py-2.5 rounded-xl bg-amber-500 text-black font-mono font-bold text-xs tracking-wider transition shadow-lg shadow-amber-500/30 flex items-center gap-2';
+        btnG.className = 'px-4 py-2.5 rounded-xl hud-glass text-zinc-200 font-mono font-bold text-xs tracking-wider transition';
+      } else {
+        matm.classList.add('hidden');
+        gallery.classList.remove('hidden');
+        btnG.className = 'px-4 py-2.5 rounded-xl bg-scarlet text-white font-mono font-bold text-xs tracking-wider transition shadow-lg shadow-red-600/30';
+        btnM.className = 'px-4 py-2.5 rounded-xl hud-glass hover:border-amber-400/60 text-amber-300 font-mono font-bold text-xs tracking-wider transition flex items-center gap-2';
+      }
+    }
+
+    function openProjectModal(id) {
+      const p = curvedProjects.find(item => item.id === id);
+      if (!p) return;
+
+      document.getElementById('project-modal-content').innerHTML = `
+        <div class="inline-block px-3 py-1 rounded bg-red-500/20 border border-red-500/40 font-mono text-xs text-amber-300 mb-3">${p.badge}</div>
+        <h3 class="font-display text-3xl font-bold text-white">${p.title}</h3>
+        <p class="font-mono text-sm text-amber-400 mt-1 mb-5">${p.subtitle}</p>
+
+        <div class="space-y-4 text-sm">
+          <div class="p-4 rounded-2xl bg-black/70 border border-white/10">
+            <div class="font-mono text-xs text-scarlet uppercase mb-1">01 // Problem Solved</div>
+            <p class="text-zinc-200 leading-relaxed">${p.problem}</p>
+          </div>
+          <div class="p-4 rounded-2xl bg-black/70 border border-white/10">
+            <div class="font-mono text-xs text-amber-400 uppercase mb-1">02 // System Architecture</div>
+            <p class="text-zinc-200 leading-relaxed">${p.architecture}</p>
+          </div>
+          <div class="p-4 rounded-2xl bg-black/70 border border-white/10">
+            <div class="font-mono text-xs text-emerald-400 uppercase mb-1">03 // Engineering &amp; Debugging Ownership</div>
+            <p class="text-zinc-200 leading-relaxed">${p.ownership}</p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-2 mt-5 pt-4 border-t border-white/10">
+          ${p.stack.map(s => `<span class="px-3 py-1 rounded-lg bg-white/5 border border-white/10 font-mono text-xs text-amber-200">${s}</span>`).join('')}
+        </div>
+      `;
+
+      const modal = document.getElementById('project-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeProjectModal() {
+      const modal = document.getElementById('project-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // M-ATM Firmware Simulator State
+    let matmState = { bioOk: false, otp: '', frozen: false, relayOn: false };
+
+    function logMatm(msg, cls = 'text-emerald-400') {
+      const box = document.getElementById('matm-serial-log');
+      const div = document.createElement('div');
+      div.className = cls;
+      div.textContent = msg;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function setLcd(l1, l2, stateText) {
+      document.getElementById('lcd-line-1').textContent = l1;
+      document.getElementById('lcd-line-2').textContent = l2;
+      document.getElementById('matm-state-pill').textContent = stateText;
+    }
+
+    function simScanFingerprint() {
+      if (matmState.frozen) {
+        logMatm('[DENIED] Account locked via Flask REMOTE_FREEZE webhook.', 'text-red-400');
+        return;
+      }
+      matmState.bioOk = true;
+      matmState.otp = '';
+      document.getElementById('keypad-buffer').textContent = '[ ____ ]';
+      setLcd('BIO MATCH: ID#04', 'ENTER OTP + OK >', 'STATE: AWAIT_OTP');
+      logMatm('[UART2] Optical fingerprint template #04 matched (98.6%).', 'text-amber-300');
+      logMatm('[FLASK] POST /api/otp -> 4-digit OTP (4829) dispatched.', 'text-cyan-300');
+    }
+
+    function pressKey(k) {
+      if (matmState.frozen) {
+        logMatm('[LOCKED] Terminal frozen.', 'text-red-400');
+        return;
+      }
+      if (!matmState.bioOk) {
+        setLcd('SCAN BIO FIRST!', 'PRESS SCAN BTN >', 'STATE: BIO_REQ');
+        logMatm('[WARN] Biometric scan required before keypad entry.', 'text-amber-400');
+        return;
+      }
+      if (k === 'C') {
+        matmState.otp = '';
+        document.getElementById('keypad-buffer').textContent = '[ ____ ]';
+        setLcd('OTP CLEARED', 'ENTER 4829 + OK>', 'STATE: AWAIT_OTP');
+        return;
+      }
+      if (k === '#') {
+        if (matmState.otp === '4829') {
+          setLcd('2FA VERIFIED!', 'DISPENSING CASH$', 'STATE: TX_APPROVED');
+          logMatm('[FLASK] 200 OK -> 2FA verified! Dispenser relay triggered.', 'text-emerald-400');
+          if (!matmState.relayOn) toggleRelaySim();
+          showToast('M-ATM 2FA Approved! Cash dispense relay activated.');
+        } else {
+          setLcd('INVALID OTP!', 'TRY 4829 + OK >', 'STATE: OTP_ERROR');
+          logMatm(`[FLASK] 401 Invalid OTP (${matmState.otp || 'NONE'}).`, 'text-red-400');
+          matmState.otp = '';
+          document.getElementById('keypad-buffer').textContent = '[ ____ ]';
+        }
+        return;
+      }
+      if (/^[0-9]$/.test(k) && matmState.otp.length < 4) {
+        matmState.otp += k;
+        const padded = matmState.otp.padEnd(4, '_');
+        document.getElementById('keypad-buffer').textContent = `[ ${padded} ]`;
+        setLcd('BIO MATCH: ID#04', `OTP: ${padded} (OK=#)`, 'STATE: KEY_INPUT');
+      }
+    }
+
+    function simRemoteFreeze() {
+      matmState.frozen = true;
+      if (matmState.relayOn) toggleRelaySim();
+      setLcd('ACCOUNT FROZEN!', 'REMOTE LOCK ON!', 'STATE: FROZEN_LOCK');
+      logMatm('[ALERT] Remote Freeze flag received from Flask API!', 'text-red-400');
+      showToast('Remote Account Freeze engaged!');
+    }
+
+    function toggleRelaySim() {
+      matmState.relayOn = !matmState.relayOn;
+      const lbl = document.getElementById('relay-state-label');
+      if (matmState.relayOn) {
+        lbl.textContent = 'GPIO 26: CLOSED (5V ENERGIZED)';
+        lbl.className = 'font-mono text-[11px] text-emerald-400 font-bold mt-0.5';
+        logMatm('[GPIO 26] 5V Optocoupler Relay CLOSED.', 'text-emerald-400');
+      } else {
+        lbl.textContent = 'GPIO 26: OPEN (0V)';
+        lbl.className = 'font-mono text-[11px] text-zinc-400 mt-0.5';
+        logMatm('[GPIO 26] 5V Optocoupler Relay OPEN.', 'text-amber-300');
+      }
+    }
+
+    function resetMatmSim() {
+      matmState = { bioOk: false, otp: '', frozen: false, relayOn: false };
+      document.getElementById('keypad-buffer').textContent = '[ ____ ]';
+      document.getElementById('relay-state-label').textContent = 'GPIO 26: OPEN (0V)';
+      document.getElementById('relay-state-label').className = 'font-mono text-[11px] text-zinc-400 mt-0.5';
+      setLcd('M-ATM SECURE OS', '1.SCAN FINGER >', 'STATE: IDLE_READY');
+      document.getElementById('matm-serial-log').innerHTML = `<div class="text-emerald-400">[RESET] ESP32 WROOM-32 state machine cleared.</div>`;
+    }
+
+    // =========================================================================
+    // 5. THREE.JS 5-SCENE CINEMATIC WEBGL STAGE (RIBBONS, FLOOR RINGS & EMBERS)
+    // =========================================================================
+    let scene, camera, renderer, floorRingsGroup, ribbonMesh, emberParticles;
+    let activeSceneNum = 1;
+    let pointerNorm = { x: 0, y: 0 };
+
+    function initCinematicWebGL() {
+      const canvas = document.getElementById('cinematic-webgl');
+      if (!canvas || typeof THREE === 'undefined') return;
+
+      scene = new THREE.Scene();
+      scene.fog = new THREE.FogExp2(0x050507, 0.042);
+
+      camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 100);
+      camera.position.set(0, 1.4, 8.5);
+
+      renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+      // Warm Crimson & Golden Studio Point Lights
+      const crimsonLight = new THREE.PointLight(0xff2a1f, 2.5, 30);
+      crimsonLight.position.set(-4, 3, 4);
+      scene.add(crimsonLight);
+
+      const amberLight = new THREE.PointLight(0xfbbf24, 2.2, 30);
+      amberLight.position.set(4, 2, 4);
+      scene.add(amberLight);
+
+      // Concentric Glowing Floor Rings (Seen in Scene 3 Clock Room & Scene 4 Gallery)
+      floorRingsGroup = new THREE.Group();
+      floorRingsGroup.position.set(0, -2.3, 0);
+      scene.add(floorRingsGroup);
+
+      [2.2, 3.4, 4.7, 6.0].forEach((r, idx) => {
+        const ringGeo = new THREE.RingGeometry(r - 0.025, r + 0.025, 96);
+        const ringMat = new THREE.MeshBasicMaterial({
+          color: idx % 2 === 0 ? 0xfbbf24 : 0xff2a1f,
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: 0.32 - idx * 0.05
+        });
+        const ring = new THREE.Mesh(ringGeo, ringMat);
+        ring.rotation.x = -Math.PI / 2;
+        floorRingsGroup.add(ring);
+      });
+
+      // Flowing Warm-Orange / Salmon 3D Light-Painting Ribbon Trail (Scene 2)
+      const curvePoints = [];
+      for (let i = 0; i <= 40; i++) {
+        const t = (i / 40) * Math.PI * 2;
+        curvePoints.push(new THREE.Vector3(
+          Math.sin(t) * 5.2,
+          Math.cos(t * 2) * 1.4,
+          Math.cos(t) * 3.2 - 1.5
+        ));
+      }
+      const ribbonCurve = new THREE.CatmullRomCurve3(curvePoints, true);
+      const ribbonGeo = new THREE.TubeGeometry(ribbonCurve, 140, 0.055, 8, true);
+      const ribbonMat = new THREE.MeshBasicMaterial({
+        color: 0xff6b35,
+        transparent: true,
+        opacity: 0.55
+      });
+      ribbonMesh = new THREE.Mesh(ribbonGeo, ribbonMat);
+      scene.add(ribbonMesh);
+
+      // Drifting Golden & Scarlet Embers Particle Field
+      const count = 340;
+      const pos = new Float32Array(count * 3);
+      const col = new Float32Array(count * 3);
+      const cGold = new THREE.Color(0xfbbf24);
+      const cRed = new THREE.Color(0xff2a1f);
+
+      for (let i = 0; i < count; i++) {
+        pos[i * 3] = (Math.random() - 0.5) * 22;
+        pos[i * 3 + 1] = (Math.random() - 0.5) * 14;
+        pos[i * 3 + 2] = (Math.random() - 0.5) * 16;
+        const c = Math.random() > 0.35 ? cGold : cRed;
+        col[i * 3] = c.r;
+        col[i * 3 + 1] = c.g;
+        col[i * 3 + 2] = c.b;
+      }
+
+      const emberGeo = new THREE.BufferGeometry();
+      emberGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      emberGeo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      const emberMat = new THREE.PointsMaterial({
+        size: 0.07,
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.8
+      });
+      emberParticles = new THREE.Points(emberGeo, emberMat);
+      scene.add(emberParticles);
+
+      window.addEventListener('mousemove', e => {
+        pointerNorm.x = (e.clientX / window.innerWidth) * 2 - 1;
+        pointerNorm.y = -(e.clientY / window.innerHeight) * 2 + 1;
+      });
+
+      window.addEventListener('resize', () => {
+        if (!renderer || !camera) return;
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+    }
+
+    // Track Active Scene on Scroll to Update Top HUD & 3D Camera Choreography
+    function initSceneScrollObserver() {
+      const sections = document.querySelectorAll('section[data-scene]');
+      const observer = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            activeSceneNum = Number(entry.target.dataset.scene);
+            document.querySelectorAll('.act-nav-btn').forEach(btn => {
+              const isMatch = Number(btn.dataset.act) === activeSceneNum;
+              btn.className = isMatch
+                ? 'act-nav-btn px-3 py-1.5 rounded-lg bg-red-500/20 text-amber-200 border border-red-500/40 transition'
+                : 'act-nav-btn px-3 py-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/5 transition';
+            });
+          }
+        });
+      }, { threshold: 0.38 });
+
+      sections.forEach(sec => observer.observe(sec));
+    }
+
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const t = clock.getElapsedTime();
+
+      // Smoothly interpolate Scene 3 Clock Beam Angle
+      currentBeamAngle += (targetBeamAngle - currentBeamAngle) * 0.08;
+      const beamGroup = document.getElementById('clock-beam-group');
+      if (beamGroup) {
+        beamGroup.setAttribute('transform', `translate(500, 18) rotate(${(-currentBeamAngle).toFixed(2)})`);
+      }
+
+      if (scene && camera && renderer) {
+        // Rotate floor rings & light ribbon
+        if (floorRingsGroup) {
+          floorRingsGroup.rotation.y = t * 0.14;
+          floorRingsGroup.visible = activeSceneNum === 3 || activeSceneNum === 4;
+        }
+        if (ribbonMesh) {
+          ribbonMesh.rotation.y = t * 0.22;
+          ribbonMesh.rotation.z = Math.sin(t * 0.4) * 0.12;
+          ribbonMesh.visible = activeSceneNum === 2 || activeSceneNum === 4;
+        }
+        if (emberParticles) {
+          emberParticles.rotation.y = t * 0.04;
+          emberParticles.position.y = Math.sin(t * 0.5) * 0.25;
+        }
+
+        // Camera parallax + act-specific framing
+        const targetY = activeSceneNum === 3 ? 2.1 : activeSceneNum === 4 ? 1.8 : 1.2;
+        const targetZ = activeSceneNum === 2 ? 7.6 : 8.6;
+        camera.position.x += (pointerNorm.x * 0.65 - camera.position.x) * 0.04;
+        camera.position.y += ((targetY + pointerNorm.y * 0.35) - camera.position.y) * 0.04;
+        camera.position.z += (targetZ - camera.position.z) * 0.04;
+        camera.lookAt(0, 0, 0);
+
+        renderer.render(scene, camera);
+      }
+    }
+
+    // =========================================================================
+    // 6. RECRUITER COPY KIT, MODALS & TOASTS
+    // =========================================================================
+    const recruiterAssets = {
+      resume: `MOHAMMAD ARSHAD AHAMMED — AI-Native Full-Stack & Embedded Systems Engineer specializing in taking zero-to-one software and IoT hardware products from architecture to live deployment at startup speed. Proven track record shipping multi-role mobile/web applications (KidzoGo, Train Guard, Upastith, Kaammadat, TrustVault, Vahan Seva) and ESP32/Arduino hardware prototypes (M-ATM) by orchestrating agentic coding workflows (Google Antigravity, OpenAI Codex, Claude Code) alongside hands-on debugging, cloud infrastructure, and enterprise SAP ABAP engineering. Certified MSME EMS Technician with strong UI/UX execution and hackathon experience (Ratan Tata Innovation Hub, Designathon).`,
+      linkedinHeadline: `MOHAMMAD ARSHAD AHAMMED | AI-Native Full-Stack & Rapid Prototyping Engineer | Kotlin, Python, Supabase & SAP ABAP | ESP32/Arduino & EMS Technician | Builder of KidzoGo, Train Guard & M-ATM`,
+      linkedin: `I am MOHAMMAD ARSHAD AHAMMED. I build end-to-end software and physical hardware prototypes fast—taking ideas from problem statement and system architecture to live deployment.\n\nWith a background in Electronics & Communication Engineering (B.Tech ECE), MSME-certified EMS (Electronics Manufacturing Services) training, and SAP ABAP development, I bridge cloud/mobile engineering with real-world hardware and enterprise workflows. By combining agentic coding workflows (Google Antigravity, OpenAI Codex, Claude Code) with deep architectural fundamentals, I ship products like KidzoGo, Train Guard, M-ATM, Upastith, TrustVault, Kaammadat, and Vahan Seva from a blank screen or breadboard to live production.`,
+      skills: `Agentic AI Workflows: Google Antigravity, OpenAI Codex, Claude Code | Mobile & Web: Kotlin, Android Studio, Python (FastAPI, Flask), JavaScript, REST APIs | Cloud & DB: Supabase, Turso (SQLite), MongoDB, Vercel, Render, Backblaze B2 | Embedded & Hardware: ESP32 (WROOM-32), Arduino Uno, Biometric UART, I2C LCD, Relay Systems, MSME EMS PCB Diagnostics | Enterprise & Design: SAP ABAP (RAP, CDS Views, Data Dictionary, OData V4, SE38, MM02), Figma.`
+    };
+
+    function copyRecruiterAsset(key) {
+      const text = recruiterAssets[key] || '';
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        const labelMap = {
+          resume: 'Resume Summary',
+          linkedinHeadline: 'LinkedIn Headline',
+          linkedin: 'LinkedIn About Bio',
+          skills: 'Skills Matrix'
+        };
+        showToast(`${labelMap[key] || 'Asset'} copied to clipboard!`);
+      } catch (e) {
+        showToast('Open Recruiter Kit modal to copy manually.');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function showToast(msg) {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      el.className = 'pointer-events-auto hud-glass border border-amber-400/50 text-amber-200 px-4 py-2.5 rounded-xl font-mono text-xs shadow-xl flex items-center gap-2 transition-all duration-300';
+      el.innerHTML = `<i class="fa-solid fa-circle-check text-scarlet"></i><span>${msg}</span>`;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 300);
+      }, 3000);
+    }
+
+    function openRecruiterModal() {
+      const m = document.getElementById('recruiter-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+    function closeRecruiterModal() {
+      const m = document.getElementById('recruiter-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+    function toggleMobileActMenu() {
+      document.getElementById('mobile-act-menu').classList.toggle('hidden');
+    }
+
+    window.addEventListener('click', e => {
+      if (e.target.id === 'project-modal') closeProjectModal();
+      if (e.target.id === 'recruiter-modal') closeRecruiterModal();
+    });
+
+    window.onload = function () {
+      renderUniverseCards();
+      renderCurvedProjects();
+      initTimelinePointerControl();
+      initCinematicWebGL();
+      initSceneScrollObserver();
+      animate();
+    };
+  </script>
+</body>
+</html>
